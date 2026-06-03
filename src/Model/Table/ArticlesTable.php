@@ -14,7 +14,6 @@ use Cake\Event\EventInterface;
  * Articles Model
  *
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Users
- * @property \App\Model\Table\TagsTable&\Cake\ORM\Association\BelongsToMany $Tags
  *
  * @method \App\Model\Entity\Article newEmptyEntity()
  * @method \App\Model\Entity\Article newEntity(array $data, array $options = [])
@@ -53,12 +52,6 @@ class ArticlesTable extends Table
         $this->belongsTo('Users', [
             'foreignKey' => 'user_id',
             'joinType' => 'INNER',
-        ]);
-        $this->belongsToMany('Tags', [
-            'foreignKey' => 'article_id',
-            'targetForeignKey' => 'tag_id',
-            'joinTable' => 'articles_tags',
-            'dependent' => true,
         ]);
     }
 
@@ -114,69 +107,10 @@ class ArticlesTable extends Table
 
     public function beforeSave(EventInterface $event, $entity, $options): void
     {
-        if ($entity->tags) {
-            $entity->tags = $this->_buildTags($entity->tag_string);
-        }
         if ($entity->isNew() && !$entity->slug) {
             $sluggedTitle = Text::slug($entity->title);
             // trim slug to maximum length defined in schema
             $entity->slug = substr($sluggedTitle, 0, 191);
         }
-    }
-
-    protected function _buildTags(string $tagString): array
-    {
-        // Trim tags
-        $newTags = array_map('trim', explode(',', $tagString));
-        // Remove all empty tags
-        $newTags = array_filter($newTags);
-        // Reduce duplicated tags
-        $newTags = array_unique($newTags);
-
-        $out = [];
-        $tags = $this->Tags->find()
-            ->where(['Tags.title IN' => $newTags])
-            ->all();
-
-        // Remove existing tags from the list of new tags.
-        foreach ($tags->extract('title') as $existing) {
-            $index = array_search($existing, $newTags);
-            if ($index !== false) {
-                unset($newTags[$index]);
-            }
-        }
-        // Add existing tags.
-        foreach ($tags as $tag) {
-            $out[] = $tag;
-        }
-        // Add new tags.
-        foreach ($newTags as $tag) {
-            $out[] = $this->Tags->newEntity(['title' => $tag]);
-        }
-
-        return $out;
-    }
-
-    public function findTagged(SelectQuery $query, array $tags = []): SelectQuery
-    {
-        $columns = [
-            'Articles.id', 'Articles.user_id', 'Articles.title',
-            'Articles.body', 'Articles.published', 'Articles.created',
-            'Articles.slug',
-        ];
-
-        $query = $query
-            ->select($columns)
-            ->distinct($columns);
-
-        if (!$tags) {
-            $query->leftJoinWith('Tags')
-                ->where(['Tags.title IS' => null]);
-        } else {
-            $query->innerJoinWith('Tags')
-                ->where(['Tags.title IN' => $tags]);
-        }
-
-        return $query->groupBy(['Articles.id']);
     }
 }

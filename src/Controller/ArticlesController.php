@@ -40,7 +40,6 @@ class ArticlesController extends AppController
         // Update retrieving tags with contain()
         $article = $this->Articles
             ->findBySlug($slug)
-            ->contain('Tags')
             ->firstOrFail();
         $this->set(compact('article'));
     }
@@ -70,10 +69,8 @@ class ArticlesController extends AppController
                 return $this->redirect(['action' => 'index']);
             }
             $this->Flash->error(__('Unable to add your article.'));
-
         }
-        $tags = $this->Articles->Tags->find('list')->all();
-        $this->set(compact('article', 'tags'));
+        $this->set(compact('article'));
     }
 
     /**
@@ -87,7 +84,6 @@ class ArticlesController extends AppController
     {
         $article = $this->Articles
             ->findBySlug($slug)
-            ->contain('Tags') // load associated Tags
             ->firstOrFail();
         $this->Authorization->authorize($article);
 
@@ -102,12 +98,8 @@ class ArticlesController extends AppController
                 return $this->redirect(['action' => 'index']);
             }
             $this->Flash->error(__('Unable to add your article.'));
- 
         }
-        $tags = $this->Articles->Tags->find('list')->all();
-        $this->set(compact('article', 'tags'));
-        // $this->set('article', $article);
-
+        $this->set(compact('article'));
     }
 
     /**
@@ -128,20 +120,5 @@ class ArticlesController extends AppController
 
             return $this->redirect(['action' => 'index']);
         }
-    }
-
-    public function tags(...$tags)
-    {
-        $this->Authorization->skipAuthorization();
-
-        // Use the ArticlesTable to find tagged articles.
-        $articles = $this->Articles->find('tagged', tags: $tags)
-            ->all();
-
-        // Pass variables into the view template context.
-        $this->set([
-            'articles' => $articles,
-            'tags' => $tags,
-        ]);
     }
 }

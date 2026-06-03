@@ -19,7 +19,6 @@ use Cake\Collection\Collection;
  * @property \Cake\I18n\DateTime $modified
  *
  * @property \App\Model\Entity\User $user
- * @property \App\Model\Entity\Tag[] $tags
  */
 class Article extends Entity
 {
@@ -41,23 +40,5 @@ class Article extends Entity
         'created' => true,
         'modified' => true,
         'user' => true,
-        'tags' => true,
-        'tag_string'=> true,
     ];
-
-    protected function _getTagString(): string
-    {
-        if (isset($this->_fields['tag_string'])) {
-            return $this->_fields['tag_string'];
-        }
-        if (!$this->tags) {
-            return '';
-        }
-        $tags = new Collection($this->tags);
-        $str = $tags->reduce(function ($string, $tag) {
-            return $string . $tag->title . ', ';
-        }, '');
-
-        return trim($str, ', ');
-    }
 }
